@@ -28,7 +28,3 @@ class PromtManager:
             )
 
         return prompt_path.read_text(encoding=encoding).strip()
-
-
-# Optional alias with correct spelling for future code.
-PromptManager = PromtManager

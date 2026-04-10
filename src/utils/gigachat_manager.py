@@ -1,13 +1,13 @@
 import os
-import pandas as pd
-from typing import Annotated, TypedDict, Dict, List
-from langgraph.graph import StateGraph, END
+from typing import List
+
 from rich.console import Console
 from langchain_gigachat.chat_models import GigaChat
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
 from rich.panel import Panel
 from dotenv import load_dotenv
-from src.utils.graph import console
+
+console = Console()
 
 
 class GigaChatManager:
