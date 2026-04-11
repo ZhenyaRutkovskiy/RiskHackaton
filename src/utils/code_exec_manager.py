@@ -93,12 +93,16 @@ class CodeExecutor:
 
             python_context['locals']['dfs'] = working_dfs
 
+
             exec(code, python_context['globals'], python_context['locals'])
-            
+
+
+            exec_result['success'] = True
+            return exec_result
         except Exception as exc:
-            pass
-
-
+            exec_result['error'] = str(exc)
+            exec_result['traceback'] = traceback.format_exc()
+            return exec_result
 
 # TEST
 if __name__ == "__main__":

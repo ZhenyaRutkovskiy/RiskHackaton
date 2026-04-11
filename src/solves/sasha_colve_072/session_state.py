@@ -21,8 +21,8 @@ DATA_DIR = ROOT_DIR / "data"
 class SessionState:
     def __init__(self):
         self.main_agent = GigaChatManager()
-        # self.code_agent = GigaChatManager()
-        self.code_agent = self.main_agent
+        self.code_agent = GigaChatManager()
+        # self.code_agent = self.main_agent
 
         self.console = Console()
 

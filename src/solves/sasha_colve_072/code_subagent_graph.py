@@ -53,11 +53,9 @@ def execute_code_node(state: AgentState) -> AgentState:
     code_exec = state['code_exec']
 
     # Исоплняем код  TODO: надо куда-то засунуть tools.py
-    locals_ctx = {} 
-    globals_ctx = {}                     
     python_context = {
-        "locals": locals(),
-        "globals": globals()
+        "locals": {},
+        "globals": {}
     }
 
     # TODO: переписать метод execute
@@ -65,12 +63,12 @@ def execute_code_node(state: AgentState) -> AgentState:
 
     system_pompt = session.prompt_manager.get_prompt('code_subagent/run_code.md')
     if result['success']:
-        dfs_info = session.data_profiler.get_info_dfs_v(*result['dfs'].values())
+        # dfs_info = session.data_profiler.get_info_dfs_v(*python_context['locals']['dfs'].values())
     
-        prompt_to_code_agent = session.prompt_manager.build_prompt(system_pompt, dfs_info)
+        prompt_to_code_agent = session.prompt_manager.build_prompt(system_pompt)#, 'locals: ', python_context['locals'])
         response = session.code_agent.ask(prompt_to_code_agent, json=True)
 
-        state['dfs'] = result['dfs']
+        state['dfs'] = python_context['locals']['dfs']
         state['goto'] = response['goto']
         state['text'] = ' '.join(response['details'])  # TODO: надо определится с названием поля для ответа ЛЛМ
         return state
@@ -85,20 +83,31 @@ def execute_code_node(state: AgentState) -> AgentState:
         response = session.code_agent.ask(prompt, json=True)
 
         # Захардкодил
-        state['goto'] = 'to_write_code'
+        state['goto'] = response['goto']
         state['prompt_to_code_agent'] = ''.join(response['details'])
+        state['text'] = 'ЧТО ТО СЛОМАЛОСЬ....'
         return state
 
 
 # Conditional edges
 def decide_where_to_go(state: AgentState):
-    if state['goto'] == 'to_write_code':
+    if state['goto'] == 'write_code':
         return "write_code"
-    elif state['goto'] == 'to_return_result':
+    elif state['goto'] == 'return_result':
         return "return_result"
 
 def return_result_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]return_result_node...[/bold magenta]")
+    
+    system_pompt = session.prompt_manager.get_prompt('code_subagent/return_results.md')
+    response = session.code_agent.ask(system_pompt, json=True)
+    
+    state['goto'] = response['goto']
+    state['summary'] = ' '.join(response['summary'])
+    state['new_features'] = ' '.join(response['new_features'])
+    state['issues'] = ' '.join(response['issues'])
+    state['next_action'] = ' '.join(response['next_action'])
+    
     return state
 
 
@@ -117,8 +126,8 @@ code_subagent_workflow.add_conditional_edges(
     "execute_code",
     decide_where_to_go,
     {
-        "to_write_code": "write_code",
-        "to_return_result": 'return_result'
+        "write_code": "write_code",
+        "return_result": 'return_result'
     }
 )
 

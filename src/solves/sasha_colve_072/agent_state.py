@@ -25,6 +25,10 @@ class AgentState(TypedDict):
     traceback: str
     code_exec: str
     dfs: list[dict[str, pd.DataFrame]]
+    summary: str
+    new_features: str
+    issues: str
+    next_action: str
 
 def get_start_state() -> AgentState:
     return {
@@ -48,4 +52,8 @@ def get_start_state() -> AgentState:
         "traceback": "test traceback",
         "code_exec": "test code exec",
         "dfs": [],
+        "summary": "test summary",
+        "new_features": "test new features",
+        "issues": "test issues",
+        "next_action": "test next action",
     }

@@ -33,16 +33,22 @@ def genetate_new_idea_node(state: AgentState) -> AgentState:
 
     return state
 
+def concat_fields(data: dict, exclude: str) -> str:
+    return ''.join(str(v) for k, v in data.items() if k != exclude)
+
+
 def analyze_outputs_node(state: AgentState) -> AgentState:
     """
     Принимаем ответ от кодингого суб агента и анализируем его
     """
     state["console"].print("[bold magenta]analyze_outputs_node...[/bold magenta]")
 
+    from_code_exec = state['text']
     prompt = session.prompt_manager.get_prompt('eda/analyse_results.md')
-    response = session.main_agent.ask(prompt, json=True) # TODO: Метод ask должен возвращать JSON; UPD: Не всегда
+    prompt = session.prompt_manager.build_prompt(prompt, from_code_exec)
+    response = session.main_agent.ask(prompt, json=True)
     
-    state['analyse_results'] = response['text']
+    state['analyse_results'] = concat_fields(response, 'goto')
     state['goto'] = response['goto']
 
     return state
@@ -69,8 +75,8 @@ eda_workflow.add_conditional_edges(
     "analyze_outputs",
     decide_where_to_go,
     {
-        "to_genetate_new_idea": "genetate_new_idea",
-        "to_end": END
+        "generate_new_hypothesis": "genetate_new_idea",
+        "generate_features": END
     }
 )
 
