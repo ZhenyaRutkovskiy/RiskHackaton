@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import copy
 import re
 import traceback
@@ -10,6 +13,11 @@ import pandas as pd
 from rich.console import Console
 
 
+if __package__ in (None, ""):
+    project_root = Path(__file__).resolve().parents[2]
+    if str(project_root) not in sys.path:
+        sys.path.insert(0, str(project_root))
+
 console = Console()
 
 
@@ -18,7 +26,7 @@ class CodeExecutor:
     Executes LLM-generated Python code and allows transformations only on
     dataframes dictionary (`dfs`).
     """
-
+    
     def __init__(self, allow_imports: bool = False):
         self.allow_imports = allow_imports
 
@@ -84,6 +92,7 @@ class CodeExecutor:
 
             for pattern in self._blocked_code_patterns():
                 if pattern in lowered:
+                    console.print(f"[bold red]Blocked operation detected in code: `{pattern}`[/bold red]")
                     raise ValueError(f"Blocked operation detected in code: `{pattern}`")
 
             # Work on deep copy so failed attempts don't corrupt original frames.

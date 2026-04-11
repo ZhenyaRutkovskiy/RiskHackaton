@@ -75,8 +75,10 @@ class GigaChatManager:
 
 if __name__ == "__main__":
     manager = GigaChatManager()
-    manager.ask("What is the capital of France?")
-    manager.reset_context()
-    
-    manager.ask("Call me BOSS")
-    manager.ask("Whats my name?")
+    while True:
+        prompt = input("Enter your prompt: ")
+        if prompt.lower() == "exit":
+            break
+        answer = manager.ask(prompt)
+        print(answer)
+        
