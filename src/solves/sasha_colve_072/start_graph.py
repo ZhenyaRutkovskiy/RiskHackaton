@@ -12,6 +12,7 @@ def build_context_node(state: AgentState) -> AgentState:
         include_info=True, 
         include_head=True
     )
+    state["dfs"] = session.data_profiler.load_all_csv()
     state["data_summary"] = popa
     return state
 
@@ -34,7 +35,7 @@ def primary_EDA_node(state: AgentState) -> AgentState:
 
 def data_preparation_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]подготовка данных[/bold magenta]")
-    state = code_subagent_workflow
+    state = code_subagent_workflow.invoke(state)
     return state
 
 
