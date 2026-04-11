@@ -13,6 +13,8 @@ from rich.console import Console
 from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
 from src.solves.sasha_colve_072.session_state import session
 
+import json
+
 """
 -> write_code
 write_code -> execute_code
@@ -35,8 +37,14 @@ def write_code_node(state: AgentState) -> AgentState:
     # Отправляем и получаем заказ на код, или на тулзу, кодинговому суб агенту
     response = session.code_agent.ask(prompt_to_code_agent, json=True)
 
-    # TODO: Добавить проверки
-    state['code_exec'] = response['code_exec']
+    # ask(..., json=True) даёт dict только если ответ распарсился; иначе — строка ошибки
+    # (например Invalid \\escape в JSON из-за кода в code_exec).
+    if isinstance(response, dict):
+        raw = response.get('code_exec')
+        state['code_exec'] = raw if isinstance(raw, str) else ''
+    else:
+        state['code_exec'] = ''
+        state['last_error'] = str(response)
 
     return state
 
@@ -110,6 +118,14 @@ def return_result_node(state: AgentState) -> AgentState:
         if isinstance(value, (list, tuple)):
             return " ".join(str(item) for item in value if item is not None)
         return str(value)
+
+    if not isinstance(response, dict):
+        state['summary'] = ''
+        state['new_features'] = ''
+        state['issues'] = ''
+        state['next_action'] = ''
+        state['last_error'] = str(response)
+        return state
 
     # state['goto'] = response['goto']
     state['summary'] = _join_llm_field(response.get('summary'))

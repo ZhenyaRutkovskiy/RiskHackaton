@@ -29,6 +29,18 @@ class AgentState(TypedDict):
     new_features: str
     issues: str
     next_action: str
+    last_error: str
+    feature_ideas: str
+    validation_result: str
+    analyse_results: str
+    result_analysis: str
+    train_df: pd.DataFrame
+    test_df: pd.DataFrame
+    prompt_to_code_agent: str
+    feature_ideas: str
+    result_analysis: str
+    from_code_exec: str
+
 
 def get_start_state() -> AgentState:
     return {
@@ -56,4 +68,15 @@ def get_start_state() -> AgentState:
         "new_features": "test new features",
         "issues": "test issues",
         "next_action": "test next action",
+        "last_error": "test last error",
+        "feature_ideas": "test feature ideas",
+        "validation_result": "test validation result",
+        "analyse_results": "test analyse results",
+        "result_analysis": "test result analysis",
+        "train_df": "test train df",
+        "test_df": "test test df",
+        "prompt_to_code_agent": "test prompt to code agent",
+        "feature_ideas": "test feature ideas",
+        "result_analysis": "test result analysis",
+        "from_code_exec": "test from code exec",
     }

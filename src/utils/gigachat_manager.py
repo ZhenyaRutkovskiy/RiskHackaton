@@ -1,6 +1,8 @@
 import os
 import json
-from typing import List
+from typing import Any, List
+
+import json_repair
 
 from rich.console import Console
 from langchain_gigachat.chat_models import GigaChat
@@ -62,18 +64,101 @@ class GigaChatManager:
             
             if json:
                 return self._str_to_json(answer)
-            
+
             return answer
 
         except Exception as e:
             console.print(f"[bold red]Error calling GigaChat:[/bold red] {e}")
             return f"Error: {str(e)}"
 
-    def _str_to_json(self, str: str) -> dict:
+    @staticmethod
+    def _strip_markdown_json_fence(text: str) -> str:
+        """Убирает обёртку ``` / ```json … ```, которую часто добавляет модель."""
+        t = text.strip()
+        if not t.startswith("```"):
+            return t
+        lines = t.splitlines()
+        if not lines:
+            return t
+        if lines[0].strip().startswith("```"):
+            lines = lines[1:]
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        return "\n".join(lines).strip()
+
+    @staticmethod
+    def _normalize_python_literals(text: str) -> str:
+        """Меняет bare `None`/`True`/`False` на JSON-аналоги, не трогая строки."""
+        replacements = {
+            "None": "null",
+            "True": "true",
+            "False": "false",
+        }
+        result: list[str] = []
+        token: list[str] = []
+        quote_char = None
+        escaped = False
+
+        for ch in text:
+            if quote_char is not None:
+                result.append(ch)
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == quote_char:
+                    quote_char = None
+                continue
+
+            if ch in {"'", '"'}:
+                if token:
+                    word = "".join(token)
+                    result.append(replacements.get(word, word))
+                    token.clear()
+                quote_char = ch
+                result.append(ch)
+                continue
+
+            if ch.isalpha():
+                token.append(ch)
+                continue
+
+            if token:
+                word = "".join(token)
+                result.append(replacements.get(word, word))
+                token.clear()
+            result.append(ch)
+
+        if token:
+            word = "".join(token)
+            result.append(replacements.get(word, word))
+
+        return "".join(result)
+
+    @staticmethod
+    def _parse_llm_json_object(text: str) -> dict[str, Any]:
         """
-        Converts a string to a JSON object.
+        Парсит JSON из ответа LLM. Код в строковых полях часто ломает строгий JSON
+        (например \\' вместо корректного экранирования) — тогда используем json-repair.
         """
-        return json.loads(str)
+        raw = GigaChatManager._normalize_python_literals(
+            GigaChatManager._strip_markdown_json_fence(text)
+        )
+
+        try:
+            out = json.loads(raw)
+        except json.JSONDecodeError:
+            out = json_repair.loads(raw)
+
+        if not isinstance(out, dict):
+            raise ValueError(f"Expected JSON object, got {type(out).__name__}")
+        return out
+
+    def _str_to_json(self, answer: str) -> dict[str, Any]:
+        """Превращает сырой ответ модели в dict (объект JSON)."""
+        return self._parse_llm_json_object(answer)
 
     def reset_context(self):
         """Clears the conversation history, keeping only the system prompt."""
