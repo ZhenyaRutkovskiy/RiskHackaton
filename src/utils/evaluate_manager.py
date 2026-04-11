@@ -35,7 +35,7 @@ class ScoringResult:
     details: dict = field(default_factory=dict)
 
     def __str__(self):
-        return f"ROC-AUC: {self.roc_auc}"
+        return f"ROC-AUC: {self.roc_auc}\nGini: {self.gini}\n Feature details: {self.details}"
 
 
 class EvaluateManager:
