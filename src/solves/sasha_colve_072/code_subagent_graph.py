@@ -101,13 +101,22 @@ def return_result_node(state: AgentState) -> AgentState:
     
     system_pompt = session.prompt_manager.get_prompt('code_subagent/return_results.md')
     response = session.code_agent.ask(system_pompt, json=True)
-    
+
+    def _join_llm_field(value):
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value.strip()
+        if isinstance(value, (list, tuple)):
+            return " ".join(str(item) for item in value if item is not None)
+        return str(value)
+
     # state['goto'] = response['goto']
-    state['summary'] = ' '.join(response['summary'])
-    state['new_features'] = ' '.join(response['new_features'])
-    state['issues'] = ' '.join(response['issues'])
-    state['next_action'] = ' '.join(response['next_action'])
-    
+    state['summary'] = _join_llm_field(response.get('summary'))
+    state['new_features'] = _join_llm_field(response.get('new_features'))
+    state['issues'] = _join_llm_field(response.get('issues'))
+    state['next_action'] = _join_llm_field(response.get('next_action'))
+
     return state
 
 
