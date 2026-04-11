@@ -1,12 +1,12 @@
 from langgraph.graph import StateGraph, END
 from rich.console import Console
 
-from agent_state import AgentState, get_start_state
-from build_result_graph import build_result_workflow
-from code_subagent_graph import code_subagent_workflow
-from eda_graph import eda_workflow
-from generate_features_graph import generate_features_workflow
-from start_graph import start_workflow
+from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.build_result_graph import build_result_workflow
+from src.solves.sasha_colve_072.code_subagent_graph import code_subagent_workflow
+from src.solves.sasha_colve_072.eda_graph import eda_workflow
+from src.solves.sasha_colve_072.generate_features_graph import generate_features_workflow
+from src.solves.sasha_colve_072.start_graph import start_workflow
 
 # Build MAIN GRAPH
 main_workflow = StateGraph(AgentState)
@@ -27,7 +27,7 @@ main_workflow.add_edge("build_result", END)
 main_workflow = main_workflow.compile()
 
 
-# Simple test subgraph
+# Simple test main graph
 if __name__ == "__main__":
     console_test = Console()
     console_test.print("[bold magenta]Starting test MAIN GRAPH...[/bold magenta]")

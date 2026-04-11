@@ -1,11 +1,13 @@
 from langgraph.graph import StateGraph, END
 from rich.console import Console
 
-from agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.session_state import session
 
 
 def generate_ideas_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]generate_ideas_node...[/bold magenta]")
+    session.hui()
     return state
 
 def generate_promts_to_exec_features_node(state: AgentState) -> AgentState:

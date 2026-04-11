@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, END
 from rich.console import Console
 
-from agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
 
 
 def get_top5_final_features_node(state: AgentState) -> AgentState:

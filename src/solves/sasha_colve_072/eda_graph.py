@@ -1,7 +1,7 @@
 from langgraph.graph import END, StateGraph
 from rich.console import Console
 
-from agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
 
 """
 -> gen

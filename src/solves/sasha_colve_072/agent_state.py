@@ -1,5 +1,5 @@
+from pathlib import Path
 from typing import TypedDict
-
 from rich.console import Console
 
 
@@ -16,7 +16,6 @@ class AgentState(TypedDict):
     last_error: str
     messages: list
     eval_feedback: str
-
 
 def get_start_state() -> AgentState:
     return {
