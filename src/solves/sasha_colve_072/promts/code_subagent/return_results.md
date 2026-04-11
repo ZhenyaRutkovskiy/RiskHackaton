@@ -29,7 +29,7 @@
 
 Формат ответа строго такой:
 {
-  "status": "success | write_code",
+  "goto": "success | write_code",
   "summary": [
     "..."
   ],
