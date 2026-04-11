@@ -113,7 +113,7 @@ class EvaluateManager:
             zip(feature_cols, model.get_feature_importance().tolist(), strict=False)
         )
         top_features = dict(
-            sorted(feature_importance.items(), key=lambda x: x[1], reverse=True)[:20]
+            sorted(feature_importance.items(), key=lambda x: x[1], reverse=True)
         )
 
         primary_score = roc_auc if self.metric == "roc_auc" else gini
