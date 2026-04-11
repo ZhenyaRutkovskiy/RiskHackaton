@@ -18,7 +18,10 @@ from src.utils.evaluate_manager import EvaluateManager
 
 def generate_ideas_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]generate_ideas_node...[/bold magenta]")
+    analysis_result = state.get("result_analysis", None)
     prompt = session.prompt_manager.get_prompt('generate_features/generate_new_ideas.md')
+    if analysis_result is not None:
+        prompt += '\nРезультат преведущего анализа ' + analysis_result
     response = session.main_agent.ask(prompt)
     state['feature_ideas'] = response
     return state
