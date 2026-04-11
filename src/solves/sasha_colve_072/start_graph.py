@@ -2,21 +2,39 @@ from langgraph.graph import StateGraph, END
 from rich.console import Console
 
 from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.code_subagent_graph import code_subagent_workflow
+from .session_state import session
 
 def build_context_node(state: AgentState) -> AgentState:
-    state["console"].print("[bold magenta]build_context_node...[/bold magenta]")
+    state["console"].print("[bold magenta]собираем контекст[/bold magenta]")
+    popa = session.data_profiler.build_context_text(
+        include_readme=True, 
+        include_info=True, 
+        include_head=True
+    )
+    state["data_summary"] = popa
     return state
 
 def analyze_context_node(state: AgentState) -> AgentState:
-    state["console"].print("[bold magenta]analyze_context_node...[/bold magenta]")
+    state["console"].print("[bold magenta]ANALyze...[/bold magenta]")
+    prompt = session.prompt_manager.get_promt("start/analyze_context.md")
+    response = session.main_agent.ask(f"{prompt}\n\nКОНТЕКСТ ДАННЫХ:\n{state['data_summary']}")
+    state["context"] = response
     return state
 
 def primary_EDA_node(state: AgentState) -> AgentState:
-    state["console"].print("[bold magenta]primary_EDA_node...[/bold magenta]")
+    state["console"].print("[bold magenta]первичная EDA[/bold magenta]")
+    eda_prompt = session.prompt_manager.get_promt("start/primary_eda.md")
+    full_task = (
+        f"ИНСТРУКЦИЯ: {eda_prompt}\n\n"
+        f"ТЕХНИЧЕСКИЙ ПАСПОРТ ДАННЫХ (JSON):\n{state['context']}\n\n"
+    )
+    state["messages"].append(full_task)
     return state
 
 def data_preparation_node(state: AgentState) -> AgentState:
-    state["console"].print("[bold magenta]data_preparation_node...[/bold magenta]")
+    state["console"].print("[bold magenta]подготовка данных[/bold magenta]")
+    state = code_subagent_workflow
     return state
 
 
