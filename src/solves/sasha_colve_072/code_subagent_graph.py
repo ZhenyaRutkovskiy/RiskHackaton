@@ -102,7 +102,7 @@ def return_result_node(state: AgentState) -> AgentState:
     system_pompt = session.prompt_manager.get_prompt('code_subagent/return_results.md')
     response = session.code_agent.ask(system_pompt, json=True)
     
-    state['goto'] = response['goto']
+    # state['goto'] = response['goto']
     state['summary'] = ' '.join(response['summary'])
     state['new_features'] = ' '.join(response['new_features'])
     state['issues'] = ' '.join(response['issues'])
