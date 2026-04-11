@@ -46,7 +46,7 @@ class EvaluateManager:
         self.target_column = target_column
         self.id_column = id_column
         
-    def evaluate(self, train: pd.DataFrame, val_df: pd.DataFrame) -> float:
+    def evaluate(self, train: pd.DataFrame, val_df: pd.DataFrame) -> ScoringResult:
         """
         Оценивает производительность модели CatBoostClassifier на предоставленных тренировочных и валидационных данных.
 
