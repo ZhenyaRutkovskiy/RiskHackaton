@@ -1,4 +1,5 @@
 import os
+import json
 from typing import List
 
 from rich.console import Console
@@ -33,17 +34,21 @@ class GigaChatManager:
         
         console.print("[bold green]GigaChatManager initialized.[/bold green]")
 
-    def ask(self, prompt: str, use_history: bool = True) -> str:
+    def ask(self, prompt: str, use_history: bool = True, json: bool = False) -> str:
         """
         Sends a request to GigaChat. 
         If use_history=True, the request is added to the conversation history.
         """
+        console.print("\n[bold blue]Sending request to GigaChat...[/bold blue]")
+        
+        # console.print(f"[italic grey]Prompt fragment: {prompt[:150]}...[/italic grey]")
+
         user_message = HumanMessage(content=prompt)
         
         messages_to_send = self.history + [user_message] if use_history else [SystemMessage(content=self.system_prompt), user_message]
 
-        console.print("\n[bold blue]--- Sending request to GigaChat ---[/bold blue]")
-        console.print(f"[italic grey]Prompt fragment: {prompt[:150]}...[/italic grey]")
+        console.print("\n[bold blue]Sending request to GigaChat...[/bold blue]")
+        console.print(Panel(prompt, title="[bold cyan]Prompt fragment:[/bold cyan]", border_style="cyan"))
 
         try:
             response = self.llm.invoke(messages_to_send)
@@ -55,11 +60,20 @@ class GigaChatManager:
 
             console.print(Panel(answer, title="[bold cyan]GigaChat Response[/bold cyan]", border_style="cyan"))
             
+            if json:
+                return self._str_to_json(answer)
+            
             return answer
 
         except Exception as e:
             console.print(f"[bold red]Error calling GigaChat:[/bold red] {e}")
             return f"Error: {str(e)}"
+
+    def _str_to_json(self, str: str) -> dict:
+        """
+        Converts a string to a JSON object.
+        """
+        return json.loads(str)
 
     def reset_context(self):
         """Clears the conversation history, keeping only the system prompt."""
@@ -81,4 +95,3 @@ if __name__ == "__main__":
             break
         answer = manager.ask(prompt)
         print(answer)
-        

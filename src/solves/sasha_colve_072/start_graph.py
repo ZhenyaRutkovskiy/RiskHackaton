@@ -35,7 +35,7 @@ def primary_EDA_node(state: AgentState) -> AgentState:
 
 def data_preparation_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]подготовка данных[/bold magenta]")
-    state = code_subagent_workflow.invoke(state)
+    # state = code_subagent_workflow.invoke(state)
     return state
 
 
@@ -45,6 +45,7 @@ start_workflow.add_node("build_context", build_context_node)
 start_workflow.add_node("analyze_context", analyze_context_node)
 start_workflow.add_node("primary_EDA", primary_EDA_node)
 start_workflow.add_node("data_preparation", data_preparation_node)
+
 
 start_workflow.set_entry_point("build_context")
 start_workflow.add_edge("build_context", "analyze_context")

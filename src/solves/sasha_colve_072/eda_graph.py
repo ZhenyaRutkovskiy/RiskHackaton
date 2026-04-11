@@ -1,7 +1,18 @@
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    _repo_root = Path(__file__).resolve().parents[3]
+    _rp = str(_repo_root)
+    if _rp not in sys.path:
+        sys.path.insert(0, _rp)
+
 from langgraph.graph import END, StateGraph
 from rich.console import Console
 
 from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.session_state import session
+from src.solves.sasha_colve_072.code_subagent_graph import code_subagent_workflow
 
 """
 -> gen
@@ -11,29 +22,48 @@ anal -> gen
 """
 
 def genetate_new_idea_node(state: AgentState) -> AgentState:
-    state["console"].print("[bold magenta]genetate_new_idea_node...[/bold magenta]")
+    """
+    Гигачат генерит гпитоезу и пишет промпт для кодингого суб агента
+    """
+    prompt = session.prompt_manager.get_prompt('eda/generate_new_hypothesis.md')
+    response = session.main_agent.ask(prompt) # TODO: Метод ask должен возвращать JSON; UPD: Не всегда
+    prompt_to_code_agent = response
+    
+    state['prompt_to_code_agent'] = prompt_to_code_agent
+
     return state
 
 def analyze_outputs_node(state: AgentState) -> AgentState:
+    """
+    Принимаем ответ от кодингого суб агента и анализируем его
+    """
     state["console"].print("[bold magenta]analyze_outputs_node...[/bold magenta]")
+
+    prompt = session.prompt_manager.get_prompt('eda/analyse_results.md')
+    response = session.main_agent.ask(prompt, json=True) # TODO: Метод ask должен возвращать JSON; UPD: Не всегда
+    
+    state['analyse_results'] = response['text']
+    state['goto'] = response['goto']
+
     return state
 
 
 def decide_where_to_go(state: AgentState):
-    cuda_idem = int(input("Введите 1 если хотите сосать хуй, 2 если хотите ебаться: "))
-    if cuda_idem == 1:
-        return "to_genetate_new_idea"
-    else:
-        return "to_end"
+    """
+    Решаем, куда идти дальше
+    """
+    return state['goto']  # to_genetate_new_idea | to_end
 
 # Build EDA subgraph
 eda_workflow = StateGraph(AgentState)
 eda_workflow.set_entry_point("genetate_new_idea")
 
 eda_workflow.add_node("genetate_new_idea", genetate_new_idea_node)
+eda_workflow.add_node("code_subagent", code_subagent_workflow)
 eda_workflow.add_node("analyze_outputs", analyze_outputs_node)
 
-eda_workflow.add_edge("genetate_new_idea", "analyze_outputs")
+eda_workflow.add_edge("genetate_new_idea", "code_subagent")
+eda_workflow.add_edge("code_subagent", "analyze_outputs")
 
 eda_workflow.add_conditional_edges(
     "analyze_outputs",

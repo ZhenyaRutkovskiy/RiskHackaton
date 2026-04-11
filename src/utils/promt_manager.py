@@ -28,3 +28,10 @@ class PromtManager:
             )
 
         return prompt_path.read_text(encoding=encoding).strip()
+
+    def build_prompt(self, system_prompt: str, *user_prompts: str) -> str:
+        return f"SYSTEM PROMPT:\n{system_prompt}\n\nUSER PROMPTS:\n{'\n'.join(user_prompts)}"
+
+
+    def get_prompt(self, file_name: str, encoding: str = "utf-8") -> str:
+        return self.get_promt(file_name, encoding)

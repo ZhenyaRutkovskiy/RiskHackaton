@@ -57,6 +57,14 @@ class DataProfiler:
             return ""
         return readme_path.read_text(encoding="utf-8").strip()
 
+    @staticmethod
+    def get_info_dfs_v(*dfs: pd.DataFrame) -> str:
+        """Returns `DataFrame.info()` output for one file as plain text."""
+        buffer = StringIO()
+        for df in dfs:
+            df.info(buf=buffer, show_counts=True)
+        return buffer.getvalue().strip()
+
     def get_info_text(self, file_name_or_path: str | Path) -> str:
         """Returns `DataFrame.info()` output for one file as plain text."""
         df = self.load_csv(file_name_or_path)

@@ -1,7 +1,17 @@
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    _repo_root = Path(__file__).resolve().parents[3]
+    _rp = str(_repo_root)
+    if _rp not in sys.path:
+        sys.path.insert(0, _rp)
+
 from langgraph.graph import StateGraph, END
 from rich.console import Console
 
 from src.solves.sasha_colve_072.agent_state import AgentState, get_start_state
+from src.solves.sasha_colve_072.session_state import session
 
 """
 -> write_code
@@ -11,20 +21,81 @@ write_code -> execute_code
 """
 
 def write_code_node(state: AgentState) -> AgentState:
+    """
+    Получаем заказ на код, или на тулзу, надо понять, что именно нужно сделать
+    """
     state["console"].print("[bold magenta]write_code_node...[/bold magenta]")
+
+    # Получаем заказ на код, или на тулзу, надо понять, что именно нужно сделать
+    prompt_to_code_agent = state['prompt_to_code_agent']
+    # Строим промпт для кодингого суб агента
+    prompt = session.prompt_manager.get_prompt('code_subagent/write_code.md')
+    prompt_to_code_agent = session.prompt_manager.build_prompt(prompt, prompt_to_code_agent)
+
+    # Отправляем и получаем заказ на код, или на тулзу, кодинговому суб агенту
+    response = session.code_agent.ask(prompt_to_code_agent, json=True)
+
+    # TODO: Добавить проверки
+    state['code_exec'] = response['code_exec']
+
     return state
 
+
+
+# Так называемый `run_code_node`
 def execute_code_node(state: AgentState) -> AgentState:
+    """
+    Получаем код для выполнения и выполняем его
+    """
     state["console"].print("[bold magenta]execute_code_node...[/bold magenta]")
-    return state
+
+    # Получаем код для выполнения
+    code_exec = state['code_exec']
+
+    # Исоплняем код  TODO: надо куда-то засунуть tools.py
+    locals_ctx = {} 
+    globals_ctx = {}                     
+    python_context = {
+        "locals": locals(),
+        "globals": globals()
+    }
+
+    # TODO: переписать метод execute
+    result = session.exec_manager.execute(code_exec, state['dfs'], python_context) # args: code, dfs
+
+    system_pompt = session.prompt_manager.get_prompt('code_subagent/run_code.md')
+    if result['success']:
+        dfs_info = session.data_profiler.get_info_dfs_v(*result['dfs'].values())
+    
+        prompt_to_code_agent = session.prompt_manager.build_prompt(system_pompt, dfs_info)
+        response = session.code_agent.ask(prompt_to_code_agent, json=True)
+
+        state['dfs'] = result['dfs']
+        state['goto'] = response['goto']
+        state['text'] = ' '.join(response['details'])  # TODO: надо определится с названием поля для ответа ЛЛМ
+        return state
+    else:
+        # TODO: добавить промпт для кодингого суб агента
+
+        state['error'] = result['error']
+        state['traceback'] = result['traceback']
+
+        # TODO: сделать нормальный промпт с ошибкой
+        prompt = session.prompt_manager.build_prompt(system_pompt, 'ERROR: ', result['error'], 'TRACEBACK: ', result['traceback'])
+        response = session.code_agent.ask(prompt, json=True)
+
+        # Захардкодил
+        state['goto'] = 'to_write_code'
+        state['prompt_to_code_agent'] = ''.join(response['details'])
+        return state
+
 
 # Conditional edges
 def decide_where_to_go(state: AgentState):
-    cuda_idem = int(input("Введите 1 если хотите сосать хуй, 2 если хотите ебаться: "))
-    if cuda_idem == 1:
-        return "to_write_code"
-    else:
-        return "to_return_result"
+    if state['goto'] == 'to_write_code':
+        return "write_code"
+    elif state['goto'] == 'to_return_result':
+        return "return_result"
 
 def return_result_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]return_result_node...[/bold magenta]")

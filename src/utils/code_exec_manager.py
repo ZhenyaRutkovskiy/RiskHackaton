@@ -69,7 +69,7 @@ class CodeExecutor:
             "joblib",
         )
 
-    def execute(self, code: str, dfs: dict[str, pd.DataFrame]) -> dict[str, Any]:
+    def execute(self, code: str, dfs: dict[str, pd.DataFrame], python_context: dict[str, Any]) -> dict[str, Any]:
         """
         Executes generated python code against a copy of `dfs`.
 
@@ -80,78 +80,27 @@ class CodeExecutor:
         """
         console.print("[bold orange]Executing generated code...[/bold orange]")
 
+        exec_result = {
+            "success": False,
+            "error": None,
+            "traceback": None
+        }
+
         try:
-            self._validate_dfs(dfs)
-            prepared_code = self._extract_python_code(code)
-            if not prepared_code:
-                raise ValueError("Empty code received for execution.")
-
-            lowered = prepared_code.lower()
-            if not self.allow_imports and "import " in lowered:
-                raise ValueError("Imports are disabled in generated code.")
-
-            for pattern in self._blocked_code_patterns():
-                if pattern in lowered:
-                    console.print(f"[bold red]Blocked operation detected in code: `{pattern}`[/bold red]")
-                    raise ValueError(f"Blocked operation detected in code: `{pattern}`")
-
-            # Work on deep copy so failed attempts don't corrupt original frames.
             working_dfs: dict[str, pd.DataFrame] = {
                 name: df.copy(deep=True) for name, df in dfs.items()
             }
 
-            safe_builtins = {
-                "abs": abs,
-                "all": all,
-                "any": any,
-                "bool": bool,
-                "dict": dict,
-                "enumerate": enumerate,
-                "float": float,
-                "int": int,
-                "len": len,
-                "list": list,
-                "max": max,
-                "min": min,
-                "print": print,
-                "range": range,
-                "round": round,
-                "set": set,
-                "sorted": sorted,
-                "str": str,
-                "sum": sum,
-                "tuple": tuple,
-                "zip": zip,
-            }
+            python_context['locals']['dfs'] = working_dfs
 
-            globals_ctx = {
-                "__builtins__": safe_builtins,
-                "pd": pd,
-                "np": np,
-            }
-            locals_ctx: dict[str, Any] = {
-                "dfs": working_dfs,
-            }
-
-            exec(prepared_code, globals_ctx, locals_ctx)
-
-            result_dfs = locals_ctx.get("dfs", working_dfs)
-            self._validate_dfs(result_dfs)
-
-            return {
-                "success": True,
-                "dfs": result_dfs,
-                "error": None,
-            }
+            exec(code, python_context['globals'], python_context['locals'])
+            
         except Exception as exc:
-            return {
-                "success": False,
-                "dfs": copy.deepcopy(dfs),
-                "error": str(exc),
-                "traceback": traceback.format_exc(),
-            }
+            pass
 
 
+
+# TEST
 if __name__ == "__main__":
     sample_dfs = {
         "train": pd.DataFrame(
@@ -169,6 +118,11 @@ if __name__ == "__main__":
         ),
     }
 
+    python_context = {
+        "locals": locals(),
+        "globals": globals()
+    }
+
     generated_code = """
 dfs["train"]["amount_log"] = np.log1p(dfs["train"]["amount"])
 dfs["test"]["amount_log"] = np.log1p(dfs["test"]["amount"])
@@ -178,7 +132,7 @@ dfs["test"]["amount_is_high"] = (dfs["test"]["amount"] > 200).astype(int)
 """
 
     executor = CodeExecutor()
-    result = executor.execute(generated_code, sample_dfs)
+    result = executor.execute(generated_code, sample_dfs, python_context)
 
     if result["success"]:
         console.print("[bold green]Execution success[/bold green]")

@@ -1,3 +1,12 @@
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    _repo_root = Path(__file__).resolve().parents[3]
+    _rp = str(_repo_root)
+    if _rp not in sys.path:
+        sys.path.insert(0, _rp)
+
 from langgraph.graph import StateGraph, END
 from rich.console import Console
 
