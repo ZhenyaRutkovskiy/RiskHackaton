@@ -22,6 +22,41 @@
 12) Всегда сохраняй результат, если это требуется задачей.
 13) Структурируй код: функции + main() + точка входа.
 
+Твой код будет исполняться в функции ниже:
+```
+def execute(self, code: str, dfs: dict[str, pd.DataFrame], python_context: dict[str, Any]) -> dict[str, Any]:
+        """
+        Executes generated python code against a copy of `dfs`.
+
+        Contract:
+        - Input dataframes are provided in `dfs`.
+        - Code may mutate `dfs` in place or assign a new dict to `dfs`.
+        - Return object always contains success flag, resulting dfs, and error text.
+        """
+        console.print("[bold orange]Executing generated code...[/bold orange]")
+
+        exec_result = {
+            "success": False,
+            "error": None,
+            "traceback": None
+        }
+
+        try:
+            working_dfs: dict[str, pd.DataFrame] = {
+                name: df.copy(deep=True) for name, df in dfs.items()
+            }
+
+            python_context['locals']['dfs'] = working_dfs
+
+            exec(code, python_context['globals'], python_context['locals']) // тут будет исполняться твой код
+            
+        except Exception as exc:
+            pass
+```
+
+Переменные:
+dfs - датафреймы, с которыми ты должен работать. В результате твоей работы должен быть тот же набор датафреймов в переменной dfs, сами датафреймы могут быть изменены, но сам список должен остаться с теми же элементами.
+
 Поведение:
 - если вход неполный → делай универсальное и безопасное решение;
 - код НЕ должен падать;
