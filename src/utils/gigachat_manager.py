@@ -30,6 +30,7 @@ class GigaChatManager:
             model="GigaChat-2-Max",
             verify_ssl_certs=False,
             streaming=False,
+            timeout=20000,
         )
         self.system_prompt = system_prompt
         self.history: List[BaseMessage] = [SystemMessage(content=system_prompt)]
