@@ -36,7 +36,7 @@ def generate_promts_to_exec_features_node(state: AgentState) -> AgentState:
 def evaluate_features_node(state: AgentState) -> AgentState:
     state["console"].print("[bold magenta]evaluate_features_node...[/bold magenta]")
     evaluate_manager = EvaluateManager(target_column='target')
-    result = evaluate_manager.evaluate(state['train_df'], state['test_df'])
+    result = evaluate_manager.evaluate(state['dfs']['train'], state['dfs']['test'])
     state['validation_result'] = result
     return state
 
